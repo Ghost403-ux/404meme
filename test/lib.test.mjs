@@ -1,0 +1,12 @@
+import {test} from "node:test";import assert from "node:assert";
+import {sha256,createCampaign,verifyCreator,sealBid,verifyBid,allocate,leaf,merkleRoot,merkleProof,verifyProof,curveQuote,buildCreatePlan,FOUR} from "../lib.mjs";
+test("sha256 NIST vector",()=>assert.equal(sha256("abc"),"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+const c=createCampaign({name:"Ghost Cat",ticker:"gcat",creatorSecret:"s3cret",salt:"pepper"});
+test("teaser hides creator secret",()=>{assert.ok(!JSON.stringify(c).includes("s3cret"));assert.ok(c.teaser.includes("404"));});
+test("creator reveal verifies, wrong secret fails",()=>{assert.ok(verifyCreator(c,{name:"Ghost Cat",ticker:"GCAT",creatorSecret:"s3cret",salt:"pepper"}));assert.ok(!verifyCreator(c,{name:"Ghost Cat",ticker:"GCAT",creatorSecret:"nope",salt:"pepper"}));});
+test("sealed bid hides amount, cap enforced",()=>{const b=sealBid({buyer:"anon1",amountBnb:0.4,salt:"x",capBnb:0.5});assert.ok(!JSON.stringify(b).includes("0.4"));assert.ok(verifyBid(b,{buyer:"anon1",amountBnb:0.4,salt:"x"}));assert.throws(()=>sealBid({buyer:"whale",amountBnb:2,salt:"x",capBnb:0.5}),/cap/);});
+test("allocation equal clearing price, sums <= pool",()=>{const r=allocate([{buyer:"a",amountBnb:0.5},{buyer:"b",amountBnb:0.25}],160_000_000,0.5);assert.equal(r.allocs[0].tokens,2*r.allocs[1].tokens);assert.ok(r.allocs.reduce((s,x)=>s+x.tokens,0)<=160_000_000);});
+test("merkle receipt verifies, tamper fails",()=>{const r=allocate([{buyer:"a",amountBnb:0.5},{buyer:"b",amountBnb:0.25},{buyer:"c",amountBnb:0.1}],1000,0.5);const leaves=r.allocs.map(leaf),root=merkleRoot(leaves);assert.ok(verifyProof(leaves[1],merkleProof(leaves,1),root));assert.ok(!verifyProof(leaf({buyer:"b",amountBnb:0.25,tokens:999999}),merkleProof(leaves,1),root));});
+test("curve: later buys get fewer tokens, progress capped",()=>{assert.ok(curveQuote(0,1).tokens>curveQuote(20,1).tokens);assert.equal(curveQuote(23,5).progressPct,100);});
+test("create plan is dry-run, real TokenManager2, feePlan on",()=>{const p=buildCreatePlan(c);assert.equal(p.dryRun,true);assert.equal(p.deploy,false);assert.equal(p.spendBnb,0);assert.ok(JSON.stringify(p).includes(FOUR.tokenManager2));assert.equal(p.payload.feePlan,true);assert.equal(p.payload.preSale,"0");});
+test("bad ticker rejected",()=>assert.throws(()=>createCampaign({name:"X",ticker:"toolongticker!",creatorSecret:"s",salt:"s"})));

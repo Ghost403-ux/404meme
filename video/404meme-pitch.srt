@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:12,900
+Every meme launch doxxes the creator and starts a sniper race. Whales and bots see every early buy, live. Four zero four Meme flips it: the meme is public, the moves are private.
+
+2
+00:00:12,900 --> 00:00:24,000
+The creator publishes only a hash commitment of the launch. The campaign teaser goes viral, the main wallet stays hidden, and a later reveal proves it was them all along.
+
+3
+00:00:24,000 --> 00:00:37,500
+Early buyers seal capped bids behind commitments. Amounts stay hidden until the reveal window, then everyone clears at exactly the same price. Speed buys nothing. Sniping is dead.
+
+4
+00:00:37,500 --> 00:00:48,000
+Allocations publish as one Merkle root. Each buyer gets a private receipt proof for their own allocation, and anyone can recompute the rules from the public aggregate.
+
+5
+00:00:48,000 --> 00:01:02,600
+The build maps onto the real Four meme flow: nonce, login, image upload, signed create argument, then Token Manager Two. Fee plan anti-sniper mode on. This demo deploys nothing and spends nothing.
+
+6
+00:01:02,600 --> 00:01:13,700
+Stealth creator, sealed bids, fair clearing, private receipts, proposed as an OpenFour launch mechanism. Private moves, public memes. Thank you for watching.

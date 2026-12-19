@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404Meme — Private Moves, Public Memes</title>
+<style>body{font-family:system-ui;background:#0b0f14;color:#e8eef4;margin:0;padding:20px;max-width:980px;margin:auto}
+h1{font-size:44px;margin:8px 0}.y{color:#f0b90b}.card{background:#131a22;border:1px solid #33475c;border-radius:16px;padding:18px;margin:14px 0}
+input{background:#0b0f14;color:#fff;border:1px solid #33475c;border-radius:8px;padding:9px;margin:4px}button{background:#f0b90b;border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer;margin:6px 4px}
+pre{white-space:pre-wrap;word-break:break-all;background:#0b0f14;padding:12px;border-radius:10px;font-size:13px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #33475c;padding:8px;text-align:left}.warn{color:#ffb4b4;font-weight:700}</style></head>
+<body><div class="y">BNB PRIVACY HACKATHON · FOUR.MEME / OPENFOUR TRACK · $5,000</div>
+<h1>404<span class="y">Meme</span> 👀</h1>
+<p><b>Stealth creator. Sealed early bids. Public meme.</b> The creator launches behind a hash commitment, early buyers bid sealed under a cap and all clear at one price — no sniper race, no whale front-run — and each buyer verifies their own allocation with a Merkle receipt.</p>
+<p class="warn">DRY-RUN SIMULATOR — no wallet, no token deploy, no BNB spent, no fake token address.</p>
+
+<div class="card"><h2>1 · Stealth campaign</h2>
+<input id="name" value="Ghost Cat"><input id="ticker" value="GCAT"><input id="secret" type="password" value="my-secret" aria-label="creator secret"><input id="salt" value="pepper" aria-label="salt">
+<label>Cap BNB <input id="cap" type="number" value="0.5" step="0.1" style="width:70px"></label>
+<button id="mk">Create teaser (creator stays 404)</button><pre id="out1">—</pre></div>
+
+<div class="card"><h2>2 · Sealed early bids</h2>
+<input id="buyer" value="anon-fox"><input id="amt" type="number" value="0.4" step="0.05" style="width:90px"><input id="bsalt" value="s1" aria-label="bid salt">
+<button id="bid">Seal bid</button><button id="demo">Load 4 demo bidders</button>
+<pre id="out2">Amounts are hidden — only commitments are public.</pre></div>
+
+<div class="card"><h2>3 · Reveal &amp; fair allocation</h2>
+<button id="alloc">Reveal all → allocate at one clearing price</button><pre id="out3">—</pre></div>
+
+<div class="card"><h2>4 · Bonding-curve simulator</h2>
+<label>Raised BNB <input id="raised" type="range" min="0" max="24" value="2" step="0.5"></label> <span id="rv"></span>
+<canvas id="cv" width="900" height="220" style="width:100%;background:#0b0f14;border-radius:10px"></canvas><pre id="out4"></pre></div>
+
+<div class="card"><h2>5 · Four.meme create plan (gated)</h2>
+<button id="plan">Build dry-run create plan</button><pre id="out5">Real launch = wallet login signature + platform image upload + exact msg.value. Not done here.</pre></div>
+
+<div class="card"><h2>What stays private, who sees it, how rules verify</h2><table id="pt"></table>
+<p>Honest limits: commit–reveal is not ZK and not a mixer. Cap is per-commitment (sybil needs an identity/allowlist layer). Post-launch on-chain buys are public unless a shielded layer is added. Curve below is a labelled simulator model; verify live quotes via Four.meme Helper3.</p></div>
+
+<script type="module">
+import {createCampaign,sealBid,allocate,leaf,merkleRoot,merkleProof,verifyProof,curveQuote,buildCreatePlan,privacyTable} from "./lib.mjs";
+const $=id=>document.getElementById(id);let camp=null,bids=[],revealed=[];
+$("pt").innerHTML="<tr><th>Data</th><th>Visibility</th><th>Who sees</th><th>Verification</th></tr>"+privacyTable().map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("");
+$("mk").onclick=()=>{try{camp=createCampaign({name:$("name").value,ticker:$("ticker").value,creatorSecret:$("secret").value,salt:$("salt").value,capBnb:+$("cap").value});
+$("out1").textContent=camp.teaser+"\n\nCreator commitment: "+camp.creatorCommitment+"\nEarly pool: "+camp.earlyPoolTokens.toLocaleString()+" tokens (20% of 800M sale supply)";}catch(e){$("out1").textContent="⚠ "+e.message}};
+function addBid(buyer,amt,salt){if(!camp)$("mk").click();const b=sealBid({buyer,amountBnb:amt,salt,capBnb:camp.capBnb});bids.push(b);revealed.push({buyer,amountBnb:amt,salt});
+$("out2").textContent=bids.map(b=>`🔒 ${b.buyer}  ${b.commitment.slice(0,24)}…  (amount sealed)`).join("\n");}
+$("bid").onclick=()=>{try{addBid($("buyer").value,+$("amt").value,$("bsalt").value)}catch(e){$("out2").textContent="⚠ "+e.message}};
+$("demo").onclick=()=>{bids=[];revealed=[];[["anon-fox",0.4],["quiet-whale",0.5],["meme-lord",0.1],["sniper-bot",0.5]].forEach(([b,a],i)=>addBid(b,a,"s"+i))};
+$("alloc").onclick=()=>{try{const r=allocate(revealed,camp.earlyPoolTokens,camp.capBnb);const leaves=r.allocs.map(leaf),root=merkleRoot(leaves);
+$("out3").textContent=`Total sealed: ${r.totalBnb} BNB · clearing: ${r.clearingTokensPerBnb.toLocaleString()} tokens/BNB (same for everyone — speed buys nothing)\nMerkle root (public): ${root}\n\n`+
+r.allocs.map((a,i)=>`${a.buyer}: ${a.amountBnb} BNB → ${a.tokens.toLocaleString()} tokens · receipt ${verifyProof(leaves[i],merkleProof(leaves,i),root)?"✅ verified":"❌"}`).join("\n")+"\n\n"+r.note;}catch(e){$("out3").textContent="⚠ "+e.message}};
+function curve(){const raised=+$("raised").value;$("rv").textContent=raised+" / 24 BNB";const q=curveQuote(raised,1);
+$("out4").textContent=`Next 1 BNB ≈ ${q.tokens.toLocaleString()} tokens · progress ${q.progressPct}% · ${q.model}`;
+const ctx=$("cv").getContext("2d");ctx.clearRect(0,0,900,220);ctx.strokeStyle="#f0b90b";ctx.lineWidth=3;ctx.beginPath();
+for(let x=0;x<=24;x+=0.5){const t=curveQuote(x,0.5).tokens/1e6,px=x/24*860+20,py=200-Math.min(180,t*2.2);x?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();
+ctx.fillStyle="#fff";ctx.fillText("tokens per 0.5 BNB vs raised (early = more, sealed phase removes the race)",20,20);}
+$("raised").oninput=curve;curve();$("mk").click();$("demo").click();$("alloc").click();
+$("plan").onclick=()=>{$("out5").textContent=JSON.stringify(buildCreatePlan(camp),null,2)};
+</script></body></html>
